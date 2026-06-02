@@ -13,3 +13,6 @@ config/oracle-connections.json
 
 # Logs
 logs/
+
+# Generated Spring metadata
+META-INF/
