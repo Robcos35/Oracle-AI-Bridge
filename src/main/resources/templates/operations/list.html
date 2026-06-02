@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Oracle AI Bridge — Operazioni</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <style>
+        body { background: #f8f9fa; }
+        .navbar-brand span { font-size: .8rem; opacity: .7; }
+        .risk-LOW      { background-color: #198754 !important; }
+        .risk-MEDIUM   { background-color: #ffc107 !important; color: #000 !important; }
+        .risk-HIGH     { background-color: #dc3545 !important; }
+        .risk-CRITICAL { background-color: #212529 !important; }
+        .status-PENDING   { background-color: #0d6efd !important; }
+        .status-APPROVED  { background-color: #198754 !important; }
+        .status-REJECTED  { background-color: #dc3545 !important; }
+        .status-EXECUTED  { background-color: #0dcaf0 !important; color: #000 !important; }
+        .status-FAILED    { background-color: #212529 !important; }
+        .status-CANCELLED { background-color: #6c757d !important; }
+        td.mono { font-family: monospace; font-size: .85rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/ui/operations">
+            🔐 Oracle AI Bridge &nbsp;
+            <span>Approval Queue</span>
+        </a>
+        <a href="/api/health" class="btn btn-outline-light btn-sm">API Health</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- Flash messages -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Operazioni</h4>
+        <span class="badge bg-secondary" th:text="${operations.size()} + ' totali'">0 totali</span>
+    </div>
+
+    <!-- Operations table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Requester</th>
+                        <th>Tipo</th>
+                        <th>Modalità</th>
+                        <th>Rischio</th>
+                        <th>Stato</th>
+                        <th>Creata</th>
+                        <th>Descrizione</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="op : ${operations}">
+                        <td class="mono" th:text="${#strings.substring(op.id, 0, 8) + '…'}"></td>
+                        <td th:text="${op.requester}"></td>
+                        <td class="mono" style="font-size:.8rem" th:text="${op.operationType}"></td>
+                        <td>
+                            <span class="badge bg-secondary" th:text="${op.dataMode}"></span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="'risk-' + ${op.riskLevel}"
+                                  th:text="${op.riskLevel}">LOW</span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="'status-' + ${op.status}"
+                                  th:text="${op.status}">PENDING</span>
+                        </td>
+                        <td style="font-size:.85rem" th:text="${op.createdAtFormatted}"></td>
+                        <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"
+                            th:text="${op.description}" th:title="${op.description}"></td>
+                        <td>
+                            <a th:href="@{/ui/operations/{id}(id=${op.id})}"
+                               class="btn btn-sm btn-outline-primary">Dettaglio</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p th:if="${#lists.isEmpty(operations)}"
+       class="text-muted text-center mt-4">Nessuna operazione in coda.</p>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

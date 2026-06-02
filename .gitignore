@@ -1,0 +1,15 @@
+target/
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+.DS_Store
+*.log
+.env
+
+# Oracle connection profiles contain credentials — never commit
+config/oracle-connections.json
+
+# Logs
+logs/

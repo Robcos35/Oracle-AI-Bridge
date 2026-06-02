@@ -1,0 +1,15 @@
+{
+  "activeConnection": "dev",
+  "connections": {
+    "dev": {
+      "url": "jdbc:oracle:thin:@//HOSTNAME:1521/SERVICE_NAME",
+      "username": "YOUR_USERNAME",
+      "password": "YOUR_PASSWORD"
+    },
+    "prod": {
+      "url": "jdbc:oracle:thin:@//HOSTNAME_PROD:1521/SERVICE_NAME_PROD",
+      "username": "YOUR_USERNAME_PROD",
+      "password": "YOUR_PASSWORD_PROD"
+    }
+  }
+}

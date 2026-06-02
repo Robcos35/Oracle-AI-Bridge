@@ -1,0 +1,91 @@
+server:
+  port: 8088
+
+oracle-ai-bridge:
+  db:
+    url: ${ORACLE_URL:}
+    username: ${ORACLE_USERNAME:}
+    password: ${ORACLE_PASSWORD:}
+    active-connection: ${ORACLE_CONNECTION_NAME:}
+    connections-file: ./config/oracle-connections.json
+    query-timeout-seconds: 30
+
+  approval:
+    require-approval-for-schema: false
+    require-approval-for-mock-data: true
+    require-approval-for-real-data: true
+
+  query:
+    default-max-rows: 100
+    hard-max-rows: 1000
+    allow-dml: false
+    allow-ddl: false
+
+  data:
+    default-mode: schema_only
+    sensitive-columns:
+      - COD_FIS
+      - COD_FIS_COOB
+      - NOMINATIVO
+      - INDIRIZZO
+      - EMAIL
+      - TELEFONO
+    mock:
+      keep-technical-columns: true
+      mask-amounts: false
+      shift-dates: false
+      shift-dates-days: 30
+      amount-column-patterns:
+        - IMPORTO
+        - AMMONTARE
+        - VALORE
+        - TOTALE
+        - IMPONIBILE
+        - IVA
+        - NETTO
+        - LORDO
+        - SALDO
+
+  audit:
+    enabled: true
+    file-path: ./logs/audit.jsonl
+    log-real-data-results: false
+
+  ui:
+    enabled: true
+
+  web:
+    cors:
+      # Keep empty to disable cross-origin access by default.
+      allowed-origins: []
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: never
+    env:
+      show-values: never
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+  ai:
+    mcp:
+      server:
+        name: oracle-ai-bridge-mcp
+        version: 0.0.1
+        type: SYNC
+        instructions: "Oracle metadata and approval-gated query request tools only."
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
+        stdio: false
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
