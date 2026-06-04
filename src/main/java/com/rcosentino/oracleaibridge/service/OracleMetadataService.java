@@ -1,5 +1,6 @@
 package com.rcosentino.oracleaibridge.service;
 
+import com.rcosentino.oracleaibridge.config.OracleProperties;
 import com.rcosentino.oracleaibridge.model.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,9 +30,15 @@ public class OracleMetadataService {
     private final boolean available;
 
     @Autowired
-    public OracleMetadataService(@Autowired(required = false) DataSource dataSource) {
+    public OracleMetadataService(
+            @Autowired(required = false) DataSource dataSource,
+            OracleProperties oracleProperties) {
         if (dataSource != null) {
             this.jdbc = new JdbcTemplate(dataSource);
+            // Apply the same query timeout used by QueryExecutionService so that
+            // metadata calls (ALL_TAB_COLUMNS, ALL_TABLES, etc.) don't block the
+            // MCP handler thread longer than the client's own MCP timeout.
+            this.jdbc.setQueryTimeout(oracleProperties.getQueryTimeoutSeconds());
             this.available = true;
         } else {
             this.jdbc = null;
@@ -68,7 +75,8 @@ public class OracleMetadataService {
                 FROM   ALL_TABLES t
                 LEFT JOIN ALL_TAB_COMMENTS c
                        ON c.owner = t.owner AND c.table_name = t.table_name
-                WHERE  t.table_name LIKE ?
+                WHERE  t.owner = USER
+                  AND  t.table_name LIKE ?
                 UNION ALL
                 SELECT v.owner,
                        v.view_name,
@@ -79,7 +87,8 @@ public class OracleMetadataService {
                 FROM   ALL_VIEWS v
                 LEFT JOIN ALL_TAB_COMMENTS c
                        ON c.owner = v.owner AND c.table_name = v.view_name
-                WHERE  v.view_name LIKE ?
+                WHERE  v.owner = USER
+                  AND  v.view_name LIKE ?
                 ORDER BY 1, 2
                 FETCH FIRST 200 ROWS ONLY
                 """;
@@ -115,7 +124,8 @@ public class OracleMetadataService {
                 FROM   ALL_TABLES t
                 LEFT JOIN ALL_TAB_COMMENTS c
                        ON c.owner = t.owner AND c.table_name = t.table_name
-                WHERE  t.table_name = ?
+                WHERE  t.owner = USER
+                  AND  t.table_name = ?
                 UNION ALL
                 SELECT v.owner,
                        v.view_name,
@@ -126,7 +136,8 @@ public class OracleMetadataService {
                 FROM   ALL_VIEWS v
                 LEFT JOIN ALL_TAB_COMMENTS c
                        ON c.owner = v.owner AND c.table_name = v.view_name
-                WHERE  v.view_name = ?
+                WHERE  v.owner = USER
+                  AND  v.view_name = ?
                 FETCH FIRST 1 ROWS ONLY
                 """;
 
@@ -171,10 +182,11 @@ public class OracleMetadataService {
                        cc.comments
                 FROM   ALL_TAB_COLUMNS c
                 LEFT JOIN ALL_COL_COMMENTS cc
-                       ON cc.owner      = c.owner
-                      AND cc.table_name = c.table_name
+                       ON cc.owner       = c.owner
+                      AND cc.table_name  = c.table_name
                       AND cc.column_name = c.column_name
-                WHERE  c.table_name = ?
+                WHERE  c.owner      = USER
+                  AND  c.table_name = ?
                 ORDER BY c.column_id
                 """;
 
@@ -220,7 +232,8 @@ public class OracleMetadataService {
                        ON cc.owner       = c.owner
                       AND cc.table_name  = c.table_name
                       AND cc.column_name = c.column_name
-                WHERE  c.column_name LIKE ?
+                WHERE  c.owner       = USER
+                  AND  c.column_name LIKE ?
                 ORDER BY c.owner, c.table_name, c.column_id
                 FETCH FIRST 200 ROWS ONLY
                 """;
@@ -274,10 +287,12 @@ public class OracleMetadataService {
                 FROM   ALL_TABLES t
                 LEFT JOIN ALL_TAB_COMMENTS c
                        ON c.owner = t.owner AND c.table_name = t.table_name
-                WHERE  (t.owner, t.table_name) IN (
+                WHERE  t.owner = USER
+                  AND  (t.owner, t.table_name) IN (
                            SELECT owner, table_name
                            FROM   ALL_TAB_COLUMNS
-                           WHERE  column_name IN (%s)
+                           WHERE  owner = USER
+                             AND  column_name IN (%s)
                            GROUP BY owner, table_name
                            HAVING COUNT(DISTINCT column_name) = %d
                        )
@@ -325,7 +340,8 @@ public class OracleMetadataService {
                 JOIN   ALL_IND_COLUMNS ic
                        ON ic.index_owner = i.owner
                       AND ic.index_name  = i.index_name
-                WHERE  i.table_name = ?
+                WHERE  i.owner      = USER
+                  AND  i.table_name = ?
                 ORDER BY i.index_name, ic.column_position
                 """;
 
@@ -367,7 +383,8 @@ public class OracleMetadataService {
                 LEFT JOIN ALL_TABLES rt
                        ON rt.owner      = rc.owner
                       AND rt.table_name = rc.table_name
-                WHERE  con.table_name = ?
+                WHERE  con.owner      = USER
+                  AND  con.table_name = ?
                   AND  con.constraint_type IN ('P', 'U', 'R', 'C')
                 ORDER BY con.constraint_name, cc.position
                 """;
@@ -465,3 +482,4 @@ public class OracleMetadataService {
         return Long.parseLong(v.toString());
     }
 }
+            

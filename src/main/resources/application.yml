@@ -70,6 +70,18 @@ management:
     env:
       show-values: never
 
+logging:
+  level:
+    # Protocol-version mismatch: client requests 2025-xx, server supports 2024-11-05.
+    # Negotiation falls back automatically - WARN is not actionable until Spring AI
+    # upgrades its MCP SDK dependency.
+    io.modelcontextprotocol.server.McpAsyncServer: ERROR
+    # "No handler registered for notification method: notifications/cancelled"
+    # The client sends this when its own timeout fires. The real fix is the
+    # query-timeout-seconds already applied to OracleMetadataService. This line
+    # just removes the cosmetic WARN from the logs.
+    io.modelcontextprotocol.spec.McpServerSession: ERROR
+
 spring:
   autoconfigure:
     exclude:
